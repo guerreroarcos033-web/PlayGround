@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Chrono King — El Sistema del Rey</title>
+  <style>
+    :root { --gold:#f4c95d; --ink:#070b18; --cyan:#65dbff; --purple:#a98cff; --red:#ff6767; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; overflow:hidden; font-family:Georgia,"Times New Roman",serif; color:#f8f5e8; background:#070b18; }
+    canvas { position:fixed; inset:0; width:100%; height:100%; }
+    #shade { position:fixed; inset:0; pointer-events:none; background:radial-gradient(circle at 50% 43%,transparent 20%,rgba(2,4,12,.42) 70%,rgba(2,4,12,.82)); }
+    .ui { position:fixed; inset:0; padding:18px; pointer-events:none; }
+    .ui button,.ui .panel { pointer-events:auto; }
+    .top { display:flex; justify-content:space-between; align-items:flex-start; }
+    .player { width:min(390px,48vw); }
+    .name-row { display:flex; align-items:center; gap:12px; }
+    .level { width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--gold);background:rgba(8,12,26,.92);box-shadow:0 0 18px rgba(244,201,93,.25);font:bold 16px sans-serif; }
+    .identity { flex:1; }
+    .identity b { display:block;font-size:20px;letter-spacing:1px;text-shadow:0 2px 8px #000; }
+    .bar { height:12px;margin-top:7px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.55);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);overflow:hidden; }
+    .bar i { display:block;height:100%;transition:.3s; }
+    .hp i { width:100%;background:linear-gradient(90deg,#9a1d28,#ec4f55); }
+    .mana i { width:100%;background:linear-gradient(90deg,#2a58ad,#56cde8); }
+    .xp i { width:0;background:linear-gradient(90deg,#9d6d23,#f4d96c); }
+    .bar-label { display:flex;justify-content:space-between;font:11px sans-serif;color:#dce7f5;margin-top:-1px;text-shadow:0 1px 3px #000; }
+    .system { text-align:right; }
+    .pill { display:inline-block;margin-bottom:7px;padding:7px 10px;border:1px solid rgba(101,219,255,.35);background:rgba(7,12,27,.82);font:12px sans-serif;letter-spacing:1px;box-shadow:0 5px 20px #0007; }
+    .gold { color:var(--gold); }
+    #quest { position:absolute;left:18px;top:138px;width:310px;padding:12px 14px;border-left:3px solid var(--gold);background:linear-gradient(90deg,rgba(8,12,27,.91),rgba(8,12,27,.4));font:13px sans-serif; }
+    #quest b { color:var(--gold);display:block;margin-bottom:5px; }
+    #actions { position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:9px; }
+    .action { width:74px;height:74px;border-radius:50%;border:1px solid rgba(255,255,255,.22);color:white;background:radial-gradient(circle at 35% 30%,rgba(48,69,109,.95),rgba(8,12,27,.96));box-shadow:0 8px 25px #000a,inset 0 0 12px rgba(101,219,255,.12);cursor:pointer;font:11px sans-serif;transition:.15s;position:relative; }
+    .action:hover { transform:translateY(-4px);border-color:var(--cyan); }
+    .action.disabled { filter:grayscale(1);opacity:.48;pointer-events:none; }
+    .action strong { display:block;font:25px Georgia;margin-bottom:-2px; }
+    .action em { position:absolute;right:-4px;top:-3px;border:1px solid #fff3;border-radius:10px;padding:2px 5px;background:#111a;color:#bff2ff;font-style:normal; }
+    #shop { position:absolute;right:18px;top:82px;width:310px;max-height:calc(100vh - 180px);overflow:auto;padding:14px;border:1px solid rgba(244,201,93,.28);background:rgba(7,10,22,.94);box-shadow:0 12px 40px #000b;display:none; }
+    #shop.open { display:block; }
+    #shop h2 { margin:0 0 10px;font-size:17px;color:var(--gold);text-align:center;letter-spacing:2px; }
+    .item { width:100%;display:flex;align-items:center;gap:10px;margin:7px 0;padding:8px;border:1px solid #ffffff12;background:#12172a;color:#fff;text-align:left;cursor:pointer;font-family:Georgia; }
+    .item:hover { border-color:var(--gold); }
+    .item .icon { width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#252d48;font-size:20px; }
+    .item div { flex:1; }.item small { display:block;color:#9fb3cb;margin-top:3px;font:10px sans-serif; }.item span { color:var(--gold);font:bold 12px sans-serif; }
+    #log { position:absolute;left:18px;bottom:20px;width:300px;font:12px sans-serif;color:#cddbea;text-shadow:0 2px 5px #000; }
+    #log div { margin-top:5px;padding-left:8px;border-left:1px solid #65dbff77; }
+    #enemyName { position:absolute;left:50%;top:62px;transform:translateX(-50%);text-align:center;text-shadow:0 3px 10px #000; }
+    #enemyName b { display:block;font-size:21px;letter-spacing:2px;color:#e9d9b8; }
+    #enemyName .bar { width:250px;margin-top:6px; }.enemyhp i { background:linear-gradient(90deg,#6a121c,#d64a55); }
+    #levelup { position:absolute;inset:0;display:none;place-items:center;background:rgba(4,6,15,.72);pointer-events:auto;z-index:5; }
+    #levelup.show { display:grid; }
+    .level-card { width:min(420px,calc(100% - 32px));padding:28px;text-align:center;border:1px solid var(--gold);background:linear-gradient(145deg,#171a31,#090c19);box-shadow:0 0 60px #d1a94b55; }
+    .level-card h1 { color:var(--gold);margin:8px 0;font-size:34px; }.level-card button { width:100%;margin-top:8px;padding:12px;border:1px solid #ffffff22;background:#222a44;color:white;cursor:pointer; }
+    #end { position:absolute;inset:0;display:none;place-items:center;background:radial-gradient(circle,#283148dd,#050711ee);z-index:6;pointer-events:auto; }.end-card{text-align:center}.end-card h1{font-size:48px;color:var(--gold)}
+    @media(max-width:700px){ body{font-size:14px}.ui{padding:8px}.player{width:55vw}.system .pill:not(.goldpill){display:none}.level{width:42px;height:42px}.identity b{font-size:14px}#quest{left:8px;top:112px;width:210px;font-size:11px}#enemyName{top:94px}#enemyName b{font-size:14px}#enemyName .bar{width:150px}#actions{bottom:8px;gap:4px} .action{width:58px;height:58px;font-size:9px}.action strong{font-size:19px}#shop{right:8px;top:78px;width:280px}#log{display:none} }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas><div id="shade"></div>
+  <div class="ui">
+    <div class="top">
+      <div class="player"><div class="name-row"><div class="level" id="level">1</div><div class="identity"><b>CAEL • VIAJERO</b><div class="bar hp"><i id="hpbar"></i></div><div class="bar-label"><span>VIDA</span><span id="hptext">100 / 100</span></div><div class="bar mana"><i id="manabar"></i></div><div class="bar-label"><span>MANA</span><span id="manatext">50 / 50</span></div><div class="bar xp"><i id="xpbar"></i></div><div class="bar-label"><span>EXP</span><span id="xptext">0 / 100</span></div></div></div></div>
+      <div class="system"><div class="pill goldpill">◇ <span class="gold" id="gold">40</span> ORO</div><br><div class="pill">SISTEMA SINCRONIZADO</div></div>
+    </div>
+    <div id="enemyName"><b id="enemylabel">LOBISOMBRE</b><div class="bar enemyhp"><i id="enemybar"></i></div></div>
+    <div id="quest"><b>◆ MISIÓN PRINCIPAL</b><span id="questtext">Derrota al Lobisombre • 0/3</span></div>
+    <div id="shop"><h2>MERCHADO REAL</h2><div id="items"></div></div>
+    <div id="log"><div>El Sistema ha despertado.</div><div id="last">Derrota monstruos para ganar poder.</div></div>
+    <div id="actions">
+      <button class="action" id="attack"><strong>⚔</strong>ATACAR<em>J</em></button>
+      <button class="action" id="fire"><strong>✦</strong>IGNIS<em>15</em></button>
+      <button class="action" id="heal"><strong>✚</strong>CURAR<em>20</em></button>
+      <button class="action" id="shopbtn"><strong>◆</strong>TIENDA</button>
+    </div>
+  </div>
+  <div id="levelup"><div class="level-card"><small>EL SISTEMA ASCENDIÓ</small><h1>¡NIVEL <span id="newlevel">2</span>!</h1><p>Elige una bendición</p><button id="upgradeAtk">⚔ Poder ofensivo +8</button><button id="upgradeMax">♥ Vida máxima +25</button><button id="upgradeMana">✦ Mana máxima +20</button></div></div>
+  <div id="end"><div class="end-card"><small>PROFECÍA CUMPLIDA</small><h1>¡REY DE LOS TIEMPOS!</h1><p>El Reino de Aether reconoce a su soberano.</p><button class="action" onclick="location.reload()" style="border-radius:8px;width:150px;height:50px"><strong style="font-size:16px">Nueva partida</strong></button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,t=0,last=0,shake=0;
+function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=innerWidth;H=innerHeight}addEventListener('resize',resize);resize();
+const s={level:1,xp:0,xpNeed:100,hp:100,maxHp:100,mana:50,maxMana:50,gold:40,atk:18,def:2,kills:0,fire:false,plate:false,sword:false};
+let enemy={name:'LOBISOMBRE',hp:70,maxHp:70,phase:0,hit:0};
+const enemies=[['LOBISOMBRE',70],['DRAGÓN DE ESCARLATA',110],['TIRANO ABISAL',160],['REY MALDITO',240]];
+let current=0,attackCooldown=0,logMsg='';
+function el(id){return document.getElementById(id)}
+function log(v){el('last').textContent=v}
+function update(){
+ el('level').textContent=s.level;el('hpbar').style.width=(s.hp/s.maxHp*100)+'%';el('hptext').textContent=Math.ceil(s.hp)+' / '+s.maxHp;
+ el('manabar').style.width=(s.mana/s.maxMana*100)+'%';el('manatext').textContent=Math.ceil(s.mana)+' / '+s.maxMana;el('xpbar').style.width=(s.xp/s.xpNeed*100)+'%';el('xptext').textContent=s.xp+' / '+s.xpNeed;el('gold').textContent=s.gold;
+ el('enemybar').style.width=(enemy.hp/enemy.maxHp*100)+'%';el('enemylabel').textContent=enemy.name;
+ el('questtext').textContent=current===0?'Derrota al Lobisombre • '+s.kills+'/3':current===1?'Derriba al Dragón • 0/1':current===2?'Vence al Tirano • 0/1':'Desafía al Rey Maldito';
+}
+function addXP(n){s.xp+=n;if(s.xp>=s.xpNeed){s.xp-=s.xpNeed;s.level++;s.xpNeed=Math.round(s.xpNeed*1.35);el('newlevel').textContent=s.level;el('levelup').classList.add('show')}}
+function enemyAttack(){if(current>=4)return;const dmg=Math.max(3,10+s.level*2-s.def+Math.floor(Math.random()*7));s.hp-=dmg;shake=12;if(s.hp<=0){s.hp=s.maxHp;s.gold=Math.max(0,s.gold-15);log('Caíste... el Sistema te devuelve a la batalla.')}update()}
+function hitPlayer(){if(attackCooldown>0)return;attackCooldown=.38;const crit=Math.random()<.18;let dmg=Math.round(s.atk*(.85+Math.random()*.3)*(crit?1.7:1)+(s.sword?8:0));enemy.hp-=dmg;enemy.hit=1;shake=7;log(crit?'¡Golpe crítico! '+dmg+' de daño.':'Ataque: '+dmg+' de daño.');if(enemy.hp<=0)killEnemy();update()}
+function fireSpell(){if(s.mana<15){log('Mana insuficiente');return}if(attackCooldown>0)return;s.mana-=15;attackCooldown=.7;let dmg=24+s.level*4+(s.fire?18:0);enemy.hp-=dmg;enemy.hit=1;shake=10;log('Ignis consume al enemigo: '+dmg+' daño.');if(enemy.hp<=0)killEnemy();update()}
+function heal(){if(s.mana<20){log('Mana insuficiente');return}s.mana-=20;const v=30+s.level*5;s.hp=Math.min(s.maxHp,s.hp+v);log('Curación restauró '+v+' vida.');update()}
+function killEnemy(){
+  const gold=18+s.level*8;
+  s.gold+=gold;addXP(45+s.level*18);s.kills++;
+  log(enemy.name+' derrotado. +'+gold+' oro');
+  if(current===0 && s.kills>=3){current=1;nextEnemy(1)}
+  else if(current===1){current=2;nextEnemy(2)}
+  else if(current===2){current=3;nextEnemy(3)}
+  else if(current===3){document.getElementById('end').style.display='grid';}
+  else {setTimeout(()=>nextEnemy(current),500)}
+  update();
+}
+function nextEnemy(i){const e=enemies[i];enemy={name:e[0],hp:e[1]+s.level*12,maxHp:e[1]+s.level*12,phase:0,hit:0};update()}
+function render(){
+  t+=.016;if(shake>0){shake-=.8}attackCooldown=Math.max(0,attackCooldown-.016);enemy.phase+=.016;
+  ctx.save();ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#18162e');g.addColorStop(.55,'#28213a');g.addColorStop(1,'#080a11');ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
+  // moon and stars
+  ctx.globalAlpha=.9;ctx.fillStyle='#f1dcc0';ctx.beginPath();ctx.arc(W*.78,H*.15,52,0,7);ctx.fill();ctx.globalAlpha=.15;ctx.fillStyle='#bfcfff';ctx.beginPath();ctx.arc(W*.78,H*.15,68,0,7);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#090b14';ctx.beginPath();ctx.moveTo(0,H*.72);for(let x=0;x<=W;x+=60){ctx.lineTo(x,H*.68-Math.sin(x*.013)*30-Math.random()*4)}ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+  // castle ruins
+  ctx.fillStyle='#111321';ctx.fillRect(W*.12,H*.49,W*.22,H*.24);ctx.fillRect(W*.12,H*.43,28,H*.30);ctx.fillRect(W*.31,H*.46,24,H*.27);ctx.fillRect(W*.21,H*.38,18,H*.35);
+  ctx.fillStyle='#55506a';ctx.globalAlpha=.35;ctx.fillRect(W*.12,H*.49,W*.22,4);ctx.globalAlpha=1;
+  // ground
+  ctx.fillStyle='#080a10';ctx.beginPath();ctx.ellipse(W*.5,H*.82,W*.35,H*.09,0,0,7);ctx.fill();
+  // player
+  const px=W*.31,py=H*.68+Math.sin(t*2)*3;
+  ctx.fillStyle='#090c18';ctx.beginPath();ctx.moveTo(px-25,py+70);ctx.lineTo(px-12,py+5);ctx.lineTo(px+12,py+5);ctx.lineTo(px+29,py+70);ctx.fill();
+  ctx.fillStyle='#1d2a46';ctx.beginPath();ctx.arc(px,py,19,0,7);ctx.fill();ctx.fillStyle='#d9c2aa';ctx.beginPath();ctx.arc(px-1,py-15,13,0,7);ctx.fill();ctx.fillStyle='#2a1d28';ctx.beginPath();ctx.arc(px-2,py-20,14,Math.PI,7);ctx.fill();
+  ctx.strokeStyle='#65dbff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px+18,py+12);ctx.lineTo(px+58,py+48);ctx.stroke();ctx.strokeStyle='#d9d7ce';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(px+56,py+46);ctx.lineTo(px+78,py+68);ctx.stroke();
+  // enemy
+  const ex=W*.68,ey=H*.66+Math.sin(enemy.phase*2)*5;
+  ctx.fillStyle=enemy.hit?'#fff5f5':'#16101e';ctx.beginPath();ctx.ellipse(ex,ey+48,54,74,0,0,7);ctx.fill();ctx.fillStyle='#0d0b14';ctx.beginPath();ctx.arc(ex,ey,38,0,7);ctx.fill();
+  ctx.fillStyle='#6a5e69';ctx.beginPath();ctx.moveTo(ex-34,ey-14);ctx.lineTo(ex-58,ey-55);ctx.lineTo(ex-13,ey-28);ctx.moveTo(ex+34,ey-14);ctx.lineTo(ex+58,ey-55);ctx.lineTo(ex+13,ey-28);ctx.fill();
+  ctx.fillStyle='#ffcf65';ctx.shadowColor='#ffcf65';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(ex-13,ey-4,4,0,7);ctx.arc(ex+13,ey-4,4,0,7);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle='#34303f';ctx.fillRect(ex-6,ey+50,12,72);
+  enemy.hit=Math.max(0,enemy.hit-.08);
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+const shopItems=[
+ {name:'Espada Sombria',desc:'Ataque +8',cost:35,type:'sword',icon:'†'},
+ {name:'Placa de Dragón',desc:'Defensa +5',cost:55,type:'plate',icon:'⬟'},
+ {name:'Grimorio Ígneo',desc:'Fuego +18 daño',cost:70,type:'fire',icon:'✦'},
+ {name:'Poción Real',desc:'Restaurar toda la vida',cost:20,type:'heal',icon:'♥'}
+];
+function renderShop(){el('items').innerHTML=shopItems.map((i,n)=>`<button class="item" data-i="${n}"><b class="icon">${i.icon}</b><div>${i.name}<small>${i.desc}</small></div><span>${i.cost} ◇</span></button>`).join('')}
+function shopOpen(){el('shop').classList.toggle('open')}
+el('attack').onclick=hitPlayer;el('fire').onclick=fireSpell;el('heal').onclick=heal;el('shopbtn').onclick=shopOpen;
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='j')hitPlayer();if(e.key.toLowerCase()==='k')fireSpell();if(e.key.toLowerCase()==='l')heal()});
+renderShop();el('items').onclick=e=>{const b=e.target.closest('.item');if(!b)return;const i=shopItems[+b.dataset.i];if(s.gold<i.cost){log('Oro insuficiente');return}s.gold-=i.cost;if(i.type==='sword'){s.sword=true;s.atk+=8}else if(i.type==='plate'){s.plate=true;s.def+=5}else if(i.type==='fire'){s.fire=true}else{s.hp=s.maxHp}log(i.name+' adquirido');update()};
+['upgradeAtk','upgradeMax','upgradeMana'].forEach(id=>el(id).onclick=()=>{if(id==='upgradeAtk')s.atk+=8;if(id==='upgradeMax'){s.maxHp+=25;s.hp=s.maxHp}if(id==='upgradeMana'){s.maxMana+=20;s.mana=s.maxMana}el('levelup').classList.remove('show');log('Poder aumentado con el Sistema');update()});
+setInterval(()=>{if(document.getElementById('levelup').classList.contains('show'))return;if(enemy.hp>0 && s.hp>0)enemyAttack()},2400);render();update();
+</script>
+</body>
+</html>
