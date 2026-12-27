@@ -82,7 +82,7 @@ function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=inn
 const s={level:1,xp:0,xpNeed:100,hp:100,maxHp:100,mana:50,maxMana:50,gold:40,atk:18,def:2,kills:0,fire:false,plate:false,sword:false};
 let enemy={name:'LOBISOMBRE',hp:70,maxHp:70,phase:0,hit:0};
 const enemies=[['LOBISOMBRE',70],['DRAGÓN DE ESCARLATA',110],['TIRANO ABISAL',160],['REY MALDITO',240]];
-let current=0,attackCooldown=0,logMsg='';
+let current=0,attackCooldown=0,logMsg='',gameOver=false;
 function el(id){return document.getElementById(id)}
 function log(v){el('last').textContent=v}
 function update(){
@@ -92,10 +92,10 @@ function update(){
  el('questtext').textContent=current===0?'Derrota al Lobisombre • '+s.kills+'/3':current===1?'Derriba al Dragón • 0/1':current===2?'Vence al Tirano • 0/1':'Desafía al Rey Maldito';
 }
 function addXP(n){s.xp+=n;if(s.xp>=s.xpNeed){s.xp-=s.xpNeed;s.level++;s.xpNeed=Math.round(s.xpNeed*1.35);el('newlevel').textContent=s.level;el('levelup').classList.add('show')}}
-function enemyAttack(){if(current>=4)return;const dmg=Math.max(3,10+s.level*2-s.def+Math.floor(Math.random()*7));s.hp-=dmg;shake=12;if(s.hp<=0){s.hp=s.maxHp;s.gold=Math.max(0,s.gold-15);log('Caíste... el Sistema te devuelve a la batalla.')}update()}
-function hitPlayer(){if(attackCooldown>0)return;attackCooldown=.38;const crit=Math.random()<.18;let dmg=Math.round(s.atk*(.85+Math.random()*.3)*(crit?1.7:1)+(s.sword?8:0));enemy.hp-=dmg;enemy.hit=1;shake=7;log(crit?'¡Golpe crítico! '+dmg+' de daño.':'Ataque: '+dmg+' de daño.');if(enemy.hp<=0)killEnemy();update()}
-function fireSpell(){if(s.mana<15){log('Mana insuficiente');return}if(attackCooldown>0)return;s.mana-=15;attackCooldown=.7;let dmg=24+s.level*4+(s.fire?18:0);enemy.hp-=dmg;enemy.hit=1;shake=10;log('Ignis consume al enemigo: '+dmg+' daño.');if(enemy.hp<=0)killEnemy();update()}
-function heal(){if(s.mana<20){log('Mana insuficiente');return}s.mana-=20;const v=30+s.level*5;s.hp=Math.min(s.maxHp,s.hp+v);log('Curación restauró '+v+' vida.');update()}
+function enemyAttack(){if(gameOver || current>=4 || document.getElementById('levelup').classList.contains('show'))return;const dmg=Math.max(3,10+s.level*2-s.def+Math.floor(Math.random()*7));s.hp-=dmg;shake=12;if(s.hp<=0){s.hp=s.maxHp;s.gold=Math.max(0,s.gold-15);log('Caíste... el Sistema te devuelve a la batalla.')}update()}
+function hitPlayer(){if(gameOver || attackCooldown>0)return;attackCooldown=.38;const crit=Math.random()<.18;let dmg=Math.round(s.atk*(.85+Math.random()*.3)*(crit?1.7:1)+(s.sword?8:0));enemy.hp-=dmg;enemy.hit=1;shake=7;log(crit?'¡Golpe crítico! '+dmg+' de daño.':'Ataque: '+dmg+' de daño.');if(enemy.hp<=0)killEnemy();update()}
+function fireSpell(){if(gameOver || s.mana<15){if(!gameOver)log('Mana insuficiente');return}if(attackCooldown>0)return;s.mana-=15;attackCooldown=.7;let dmg=24+s.level*4+(s.fire?18:0);enemy.hp-=dmg;enemy.hit=1;shake=10;log('Ignis consume al enemigo: '+dmg+' daño.');if(enemy.hp<=0)killEnemy();update()}
+function heal(){if(gameOver || s.mana<20){if(!gameOver)log('Mana insuficiente');return}s.mana-=20;const v=30+s.level*5;s.hp=Math.min(s.maxHp,s.hp+v);log('Curación restauró '+v+' vida.');update()}
 function killEnemy(){
   const gold=18+s.level*8;
   s.gold+=gold;addXP(45+s.level*18);s.kills++;
@@ -104,7 +104,7 @@ function killEnemy(){
   if(current===0 && s.kills>=3){current=1;setTimeout(()=>nextEnemy(1),600)}
   else if(current===1){current=2;setTimeout(()=>nextEnemy(2),600)}
   else if(current===2){current=3;setTimeout(()=>nextEnemy(3),600)}
-  else if(current===3){document.getElementById('end').style.display='grid';}
+  else if(current===3){gameOver=true;document.getElementById('end').style.display='grid';}
   else {setTimeout(()=>nextEnemy(0),600)}
   update();
 }
@@ -148,7 +148,7 @@ el('attack').onclick=hitPlayer;el('fire').onclick=fireSpell;el('heal').onclick=h
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='j')hitPlayer();if(e.key.toLowerCase()==='k')fireSpell();if(e.key.toLowerCase()==='l')heal()});
 renderShop();el('items').onclick=e=>{const b=e.target.closest('.item');if(!b)return;const i=shopItems[+b.dataset.i];if(s.gold<i.cost){log('Oro insuficiente');return}s.gold-=i.cost;if(i.type==='sword'){s.sword=true;s.atk+=8}else if(i.type==='plate'){s.plate=true;s.def+=5}else if(i.type==='fire'){s.fire=true}else{s.hp=s.maxHp}log(i.name+' adquirido');update()};
 ['upgradeAtk','upgradeMax','upgradeMana'].forEach(id=>el(id).onclick=()=>{if(id==='upgradeAtk')s.atk+=8;if(id==='upgradeMax'){s.maxHp+=25;s.hp=s.maxHp}if(id==='upgradeMana'){s.maxMana+=20;s.mana=s.maxMana}el('levelup').classList.remove('show');log('Poder aumentado con el Sistema');update()});
-setInterval(()=>{if(document.getElementById('levelup').classList.contains('show'))return;if(enemy.hp>0 && s.hp>0)enemyAttack()},2400);render();update();
+setInterval(()=>{if(gameOver || document.getElementById('levelup').classList.contains('show'))return;if(enemy.hp>0 && s.hp>0)enemyAttack()},2400);render();update();
 </script>
 </body>
 </html>
